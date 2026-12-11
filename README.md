@@ -23,6 +23,8 @@ Open `http://localhost:4173/`.
 
 ## GitHub Pages
 
-The included `index.html` can be served directly by GitHub Pages from the `main` branch.
+The site deploys automatically to GitHub Pages whenever changes are pushed to `main`. For the first deployment, open **Settings → Pages** in the GitHub repository and set the build source to **GitHub Actions**. The deployment workflow is in `.github/workflows/pages.yml`.
+
+After the first successful workflow run, the site is available at `https://dataexplunged.github.io/bloboloai.github.io/`. GitHub Pages remains available independently of the local development server.
 
 This is currently a local rule-based demo, not a hosted generative AI model. API keys should not be placed in the website source; use a protected server or serverless endpoint for live model access.
