@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Blobolo AI</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211b;
+      --muted: #69736d;
+      --line: #dde3df;
+      --paper: #f7f8f5;
+      --panel: #ffffff;
+      --green: #1f6b45;
+      --green-light: #e8f1eb;
+      --coral: #ed8068;
+      --yellow: #e9c86a;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #edf2ed;
+      --muted: #a9b4ac;
+      --line: #344038;
+      --paper: #171c19;
+      --panel: #202722;
+      --green: #69a984;
+      --green-light: #26382d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(233, 200, 106, .10), transparent 18rem),
+        linear-gradient(135deg, var(--paper) 0%, #edf2ed 100%);
+      transition: background .2s ease, color .2s ease;
+    }
+
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(233, 200, 106, .07), transparent 18rem),
+        linear-gradient(135deg, #171c19 0%, #111512 100%);
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 18px;
+      border-right: 1px solid var(--line);
+      background: rgba(247, 248, 245, .86);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 8px 26px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--green);
+      color: white;
+      font-family: Georgia, serif;
+      font-size: 20px;
+      box-shadow: inset -5px -5px 0 rgba(0, 0, 0, .08);
+    }
+
+    .new-chat {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .new-chat:hover { border-color: #bcc8c0; }
+
+    :root[data-theme="dark"] .new-chat,
+    :root[data-theme="dark"] .icon-button,
+    :root[data-theme="dark"] .composer,
+    :root[data-theme="dark"] .prompt {
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    :root[data-theme="dark"] .new-chat:hover,
+    :root[data-theme="dark"] .prompt:hover,
+    :root[data-theme="dark"] .icon-button:hover {
+      border-color: #58705f;
+    }
+
+    .history-label {
+      margin: 24px 10px 10px;
+      color: var(--muted);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .history { display: grid; gap: 4px; }
+
+    .history-item {
+      width: 100%;
+      overflow: hidden;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 10px;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    .history-item:hover { background: #edf1ed; color: var(--ink); }
+
+    :root[data-theme="dark"] .history-item:hover { background: #29352e; }
+
+    .sidebar-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 8px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #45a56d;
+      box-shadow: 0 0 0 3px #dfeee4;
+    }
+
+    main {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr) 112px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-bottom: 1px solid rgba(221, 227, 223, .8);
+      background: rgba(247, 248, 245, .7);
+      backdrop-filter: blur(12px);
+    }
+
+    :root[data-theme="dark"] .sidebar,
+    :root[data-theme="dark"] .topbar {
+      background: rgba(23, 28, 25, .88);
+    }
+
+    .model-name {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .top-actions { display: flex; gap: 8px; }
+
+    .icon-button {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    :root[data-theme="dark"] .avatar { background: #34443a; }
+    :root[data-theme="dark"] .message.assistant .avatar { background: var(--green); }
+    :root[data-theme="dark"] .message.user .bubble { background: #2a362f; }
+    :root[data-theme="dark"] textarea { color: var(--ink); }
+    :root[data-theme="dark"] .composer:focus-within { border-color: #6f957d; }
+
+    .chat {
+      width: min(760px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 24px;
+      overflow-y: auto;
+    }
+
+    .welcome { max-width: 620px; }
+
+    .welcome h1 {
+      margin: 0 0 12px;
+      font-size: clamp(38px, 6vw, 58px);
+      line-height: 1;
+      letter-spacing: 0;
+      font-weight: 500;
+    }
+
+    .welcome p {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    .prompts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .prompt {
+      min-height: 82px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .72);
+      color: var(--ink);
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    .prompt:hover {
+      transform: translateY(-2px);
+      border-color: #aebcb2;
+      background: white;
+    }
+
+    .prompt strong { display: block; margin-bottom: 6px; }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      margin: 0 0 22px;
+      animation: appear .25s ease-out;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .avatar {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #dfe7df;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .message.assistant .avatar { background: var(--green); color: white; }
+
+    .bubble {
+      max-width: calc(100% - 44px);
+      padding: 2px 0;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .message.user { justify-content: flex-end; }
+
+    .message.user .bubble {
+      max-width: 72%;
+      border-radius: 8px;
+      background: #e7ede8;
+      padding: 10px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+    }
+
+    .message.user .avatar { display: none; }
+
+    .composer-wrap {
+      width: min(760px, calc(100% - 40px));
+      margin: 0 auto;
+      align-self: start;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid #cfd8d2;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 12px 35px rgba(37, 65, 48, .08);
+    }
+
+    .composer:focus-within { border-color: #92a99a; }
+
+    textarea {
+      min-height: 44px;
+      max-height: 132px;
+      flex: 1;
+      resize: none;
+      border: 0;
+      outline: 0;
+      padding: 11px 8px 7px;
+      background: transparent;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    textarea::placeholder { color: #98a29b; }
+
+    .send {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 7px;
+      background: var(--green);
+      color: white;
+      cursor: pointer;
+    }
+
+    .send:disabled { cursor: default; background: #aebbb2; }
+
+    .disclaimer {
+      margin: 8px 0 0;
+      text-align: center;
+      color: #929b95;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+    }
+
+    .typing { display: flex; gap: 4px; padding: 12px 0; }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #91a096;
+      animation: pulse 1s infinite alternate;
+    }
+
+    .typing span:nth-child(2) { animation-delay: .18s; }
+    .typing span:nth-child(3) { animation-delay: .36s; }
+
+    @keyframes pulse { to { transform: translateY(-4px); opacity: .45; } }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      main { grid-template-rows: 56px minmax(0, 1fr) 102px; }
+      .topbar { padding: 0 16px; }
+      .chat, .composer-wrap { width: calc(100% - 28px); }
+      .chat { padding-top: 32px; }
+      .welcome h1 { font-size: 40px; }
+      .prompts { grid-template-columns: 1fr; }
+      .prompt:nth-child(n+3) { display: none; }
+      .message.user .bubble { max-width: 86%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">B</span><span>Blobolo AI</span></div>
+      <button class="new-chat" id="newChat" type="button"><span aria-hidden="true">＋</span> New chat</button>
+      <div class="history-label">Recent</div>
+      <div class="history" id="history">
+        <button class="history-item" type="button">Welcome conversation</button>
+      </div>
+      <div class="sidebar-foot"><span class="status-dot"></span><span>Assistant ready</span></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="model-name">Blobolo 1.0</div>
+        <div class="top-actions">
+          <button class="icon-button" id="themeToggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode">◐</button>
+          <button class="icon-button" id="clearChat" type="button" title="Clear conversation" aria-label="Clear conversation">↻</button>
+        </div>
+      </header>
+
+      <section class="chat" id="chat" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <h1>What are we thinking about?</h1>
+          <p>Ask a question, explore an idea, or get help starting something new.</p>
+          <div class="prompts">
+            <button class="prompt" type="button" data-prompt="Explain a difficult topic in simple terms"><strong>Explain</strong>Turn a complex idea into plain language</button>
+            <button class="prompt" type="button" data-prompt="Help me plan a productive day"><strong>Plan</strong>Organize a task or an entire day</button>
+            <button class="prompt" type="button" data-prompt="Give me a creative idea for a small project"><strong>Create</strong>Start with a fresh creative idea</button>
+            <button class="prompt" type="button" data-prompt="Brainstorm solutions to a problem"><strong>Solve</strong>Explore options and tradeoffs</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Ask anything…" aria-label="Your question"></textarea>
+          <button class="send" id="send" type="submit" aria-label="Send question" disabled>
+            <span aria-hidden="true">↑</span>
+          </button>
+        </form>
+        <p class="disclaimer">Blobolo may make mistakes. Verify important information.</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const welcome = document.getElementById('welcome');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+    const composer = document.getElementById('composer');
+    const history = document.getElementById('history');
+    const themeToggle = document.getElementById('themeToggle');
+
+    const savedTheme = localStorage.getItem('blobolo-theme');
+    const initialTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('blobolo-theme', theme);
+      const isDark = theme === 'dark';
+      themeToggle.textContent = isDark ? '☀' : '◐';
+      themeToggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      themeToggle.setAttribute('aria-label', themeToggle.title);
+    }
+
+    setTheme(initialTheme);
+    themeToggle.addEventListener('click', () => {
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+      send.disabled = input.value.trim().length === 0;
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (input.value.trim()) composer.requestSubmit();
+      }
+    });
+
+    composer.addEventListener('submit', (event) => {
+      event.preventDefault();
+      ask(input.value);
+    });
+
+    document.querySelectorAll('.prompt').forEach((button) => {
+      button.addEventListener('click', () => ask(button.dataset.prompt));
+    });
+
+    document.getElementById('clearChat').addEventListener('click', resetChat);
+    document.getElementById('newChat').addEventListener('click', resetChat);
+
+    function resetChat() {
+      chat.replaceChildren(welcome);
+      welcome.hidden = false;
+      input.value = '';
+      input.style.height = 'auto';
+      send.disabled = true;
+      input.focus();
+    }
+
+    function ask(question) {
+      const clean = question.trim();
+      if (!clean) return;
+
+      welcome.hidden = true;
+      addMessage('user', clean);
+      input.value = '';
+      input.style.height = 'auto';
+      send.disabled = true;
+
+      const typing = document.createElement('div');
+      typing.className = 'message assistant';
+      typing.innerHTML = '<div class="avatar">B</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+      chat.appendChild(typing);
+      chat.scrollTop = chat.scrollHeight;
+
+      window.setTimeout(() => {
+        typing.remove();
+        addMessage('assistant', generateAnswer(clean));
+        addHistory(clean);
+      }, 650 + Math.random() * 650);
+    }
+
+    function addMessage(role, text) {
+      const message = document.createElement('div');
+      message.className = `message ${role}`;
+      message.innerHTML = role === 'assistant'
+        ? `<div class="avatar">B</div><div class="bubble"></div>`
+        : `<div class="bubble"></div><div class="avatar">You</div>`;
+      message.querySelector('.bubble').textContent = text;
+      chat.appendChild(message);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addHistory(question) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'history-item';
+      item.textContent = question;
+      item.addEventListener('click', () => {
+        welcome.hidden = true;
+        input.value = question;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+      });
+      history.prepend(item);
+    }
+
+    function generateAnswer(question) {
+      const normalizedQuestion = normalizeQuestion(question);
+      const q = normalizedQuestion.toLowerCase().trim();
+
+      if (/^(hi|hello|hey|good morning|good evening)/.test(q)) {
+        return "Hello. I’m ready to help. Tell me what you’re working on, learning, or trying to decide.";
+      }
+
+      const mathAnswer = answerMath(normalizedQuestion);
+      if (mathAnswer) return mathAnswer;
+
+      const wordProblemAnswer = answerWordProblem(normalizedQuestion);
+      if (wordProblemAnswer) return wordProblemAnswer;
+
+      const translationAnswer = answerTranslation(normalizedQuestion);
+      if (translationAnswer) return translationAnswer;
+
+      const gradeAnswer = answerGradeLevel(normalizedQuestion);
+      if (gradeAnswer) return gradeAnswer;
+
+      const knowledgeAnswer = answerKnowledge(normalizedQuestion);
+      if (knowledgeAnswer) return knowledgeAnswer;
+
+      if (/weather|temperature|forecast/.test(q)) {
+        return "I can explain weather concepts or help interpret a forecast, but I don’t have live location data. For current conditions, check a local weather service and share the values if you want help understanding them.";
+      }
+      if (/productive day|plan.*day|schedule/.test(q)) {
+        return "Try this simple structure:\n\n1. Pick one outcome that would make the day meaningful.\n2. Reserve 60–90 minutes for deep work on that outcome.\n3. Group small tasks into one short block.\n4. Leave a 15-minute buffer before and after important commitments.\n5. End the day with a two-minute review of what worked and what to adjust.";
+      }
+      if (/write.*(email|message)|draft.*(email|message)|professional email/.test(q)) {
+        return "Use this structure:\n\nSubject: [Clear purpose]\n\nHi [Name],\n\nI’m writing about [topic]. [Give the key context in one or two sentences.] I need [specific request] by [deadline].\n\nPlease let me know if you have questions or need additional details.\n\nThank you,\n[Your name]\n\nReplace the brackets and keep the request as specific as possible.";
+      }
+      if (/resume|cv|job application/.test(q)) {
+        return "Build a resume around evidence, not a list of duties:\n\n• Use a role or section heading that matches the job.\n• For each experience, write: action + task + measurable result.\n• Keep bullet points concise and begin with strong verbs.\n• Tailor 3–5 bullets to the job’s key requirements.\n• Use one consistent format and remove details older than 10–15 years when relevant.\n\nShare the target role and one experience, and I can turn it into a stronger bullet.";
+      }
+      if (/meeting|agenda|meeting notes/.test(q)) {
+        return "Use this agenda:\n\n1. Objective: What decision or outcome is needed?\n2. Updates: Only items that affect the objective.\n3. Discussion: One owner, one decision, and one time limit per topic.\n4. Decisions: Record what was decided and why.\n5. Actions: Assign each next step to a person with a due date.\n\nSend me the meeting topic and the attendee list for a tailored agenda.";
+      }
+      if (/explain|simple terms|easy/.test(q)) {
+        return "Here’s a clear way to approach it:\n\nStart with the core idea, strip away jargon, and give it a concrete example. If you share the specific topic, I can explain it step by step and check the key details at a level that fits you.";
+      }
+      if (/creative|idea|project/.test(q)) {
+        return "A small project with a clear payoff: build a 7-day “tiny tool” that solves one repeated annoyance in your life.\n\nFor example, make a habit tracker, local recipe finder, meeting-note formatter, or personal reading dashboard. Choose a problem you can test quickly, ship a rough version, and improve it from real use.";
+      }
+      if (/brainstorm|solutions|solve|problem/.test(q)) {
+        return "Let’s solve this systematically:\n\n• Name the outcome you want.\n• Separate what you know from what you assume.\n• Generate 5–10 options before judging any of them.\n• Compare options by effort, impact, and risk.\n• Run the smallest test that could prove an option useful.\n\nShare the problem, the constraints, and the deadline for a more specific plan.";
+      }
+      if (/javascript|html|css|website|code|programming/.test(q)) {
+        return "I can help structure it, debug it, or explain the tradeoffs. Share the relevant code, the result you expected, and the result you actually got. The smallest reproducible example will usually lead to the fastest fix.";
+      }
+      if (/thank/.test(q)) {
+        return "You’re welcome. If you want to go further, tell me what you’d like to change or improve.";
+      }
+
+      return `I can help with this, but I need one more detail. Your question about “${question}” is missing the context, constraints, or format you want.\n\nTry an 8th-grade question like “Find the slope between (1, 2) and (5, 10),” “Explain the theme of a passage,” “What is Newton’s second law?,” or ask for Helldivers 2 or Jujutsu Kaisen lore.`;
+    }
+
+    function normalizeQuestion(question) {
+      let normalized = question.toLowerCase();
+
+      const aliases = {
+        sukunna: 'sukuna', sukaan: 'sukuna', sukuna: 'sukuna',
+        gojjo: 'gojo', gojo: 'gojo', megumi: 'megumi',
+        fusc: 'fushiguro', fushiguro: 'fushiguro',
+        terminits: 'terminids', terminds: 'terminids', terminids: 'terminids',
+        automaton: 'automaton', automatons: 'automatons',
+        illuminate: 'illuminate', illumanate: 'illuminate',
+        supererth: 'super earth', superearth: 'super earth',
+        jututsu: 'jujutsu', jujitsu: 'jujutsu', jujitsu: 'jujutsu',
+        kaizn: 'kaisen', kaizan: 'kaisen', kaesen: 'kaisen', kaisen: 'kaisen',
+        enurgy: 'energy', energgy: 'energy', energy: 'energy', curse: 'cursed',
+        newtons: 'newton’s', low: 'law', nweton: 'newton',
+        spanosh: 'spanish', spainish: 'spanish', frenchh: 'french', germam: 'german', italain: 'italian', japanesee: 'japanese',
+        expanson: 'expansion', expansion: 'expansion',
+        medain: 'median', median: 'median', meadian: 'median',
+        mettafor: 'metaphor', methaphor: 'metaphor', metaphor: 'metaphor',
+        mitocondria: 'mitochondria', mitochondrea: 'mitochondria', mitochondria: 'mitochondria',
+        pyhtagorean: 'pythagorean', pythagoran: 'pythagorean', pythagorean: 'pythagorean',
+        photosynthisis: 'photosynthesis', phytosynthesis: 'photosynthesis'
+      };
+
+      normalized = normalized.split(/([\s,?!.:;]+)/).map((part) => aliases[part] || part).join('');
+
+      const replacements = [
+        [/\bjututsu\s+kaiz(?:n|en|an)?\b/g, 'jujutsu kaisen'],
+        [/\bjujits(u|e)\s+kaisen\b/g, 'jujutsu kaisen'],
+        [/\bhelldiv(er|ers)?s?\b/g, 'helldivers'],
+        [/\bhelldivvers\s*2\b/g, 'helldivers 2'],
+        [/\bhelldiver\s*2\b/g, 'helldivers 2'],
+        [/\btermin(it)?ds?\b/g, 'terminids'],
+        [/\bautom(o|a)tons?\b/g, 'automaton'],
+        [/\billuminate?\b/g, 'illuminate'],
+        [/\bsuper\s*ert(h|e)\b/g, 'super earth'],
+        [/\bsukunna\b/g, 'sukuna'],
+        [/\bgojjo\b/g, 'gojo'],
+        [/\bmegumi\s+fusc?h?sh?uro\b/g, 'megumi fushiguro'],
+        [/\bcurs(ed)?\s+en(e|u)rgy\b/g, 'cursed energy'],
+        [/\bdomain\s+expans(on|ion)\b/g, 'domain expansion'],
+        [/\bculling\s+gam(e|es)\b/g, 'culling game'],
+        [/\bpythagor(as|en)\b/g, 'pythagorean'],
+        [/\bpythagoran\b/g, 'pythagorean'],
+        [/\bphyto?synthesis\b/g, 'photosynthesis'],
+        [/\bmitoc?hondr(ia|ea)\b/g, 'mitochondria'],
+        [/\bgravit(y|i)\b/g, 'gravity'],
+        [/\bphotosynthisis\b/g, 'photosynthesis'],
+        [/\bcentrail\s+(idea|theme)\b/g, 'central $1'],
+        [/\bmain\s+ide(a|ea)\b/g, 'main idea'],
+        [/\bfiguartive\s+language\b/g, 'figurative language'],
+        [/\bperasonification\b/g, 'personification'],
+        [/\bmetta?phor\b/g, 'metaphor'],
+        [/\bsimle\b/g, 'simile'],
+        [/\bmed(i|ia)n\b/g, 'median'],
+        [/\bavera?ge\b/g, 'mean'],
+        [/\bpeiodic\s+table\b/g, 'periodic table'],
+        [/\bkinetic\s+energey\b/g, 'kinetic energy'],
+        [/\bpotential\s+energey\b/g, 'potential energy'],
+        [/\bslope\s+intercept\b/g, 'slope intercept'],
+        [/\bpyhtagorean\b/g, 'pythagorean'],
+        [/\bhow\s+mach\b/g, 'how much'],
+        [/\bwhitch\b/g, 'which'],
+        [/\bwut\b/g, 'what'],
+        [/\bteh\b/g, 'the'],
+        [/\bbecaus(e|e)\b/g, 'because'],
+        [/\bdefenitely\b/g, 'definitely'],
+        [/\bseperate\b/g, 'separate']
+      ];
+
+      replacements.forEach(([pattern, replacement]) => {
+        normalized = normalized.replace(pattern, replacement);
+      });
+
+      return normalized;
+    }
+
+    function answerWordProblem(question) {
+      const q = question.toLowerCase();
+
+      const rateMatch = q.match(/(?:travels?|drives?|runs?|walks?)\s+(\d+(?:\.\d+)?)\s*(?:miles?|km|kilometers?)\s+(?:in|over)\s+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|minutes?|minutes)/);
+      if (rateMatch) {
+        let distance = Number(rateMatch[1]);
+        let time = Number(rateMatch[2]);
+        if (q.includes('minute')) time /= 60;
+        if (q.includes('km') || q.includes('kilometer')) {
+          return `Speed = distance ÷ time\n${formatNumber(distance)} km ÷ ${formatNumber(time)} hours = ${formatNumber(distance / time)} km/h.`;
+        }
+        return `Speed = distance ÷ time\n${formatNumber(distance)} miles ÷ ${formatNumber(time)} hours = ${formatNumber(distance / time)} mph.`;
+      }
+
+      const distanceMatch = q.match(/(?:travels?|drives?|runs?|walks?)\s+(?:at\s+)?(\d+(?:\.\d+)?)\s*(?:mph|km\/h|kilometers? per hour|miles? per hour).*?(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/);
+      if (distanceMatch) {
+        const speed = Number(distanceMatch[1]);
+        const time = Number(distanceMatch[2]);
+        return `Distance = speed × time\n${formatNumber(speed)} × ${formatNumber(time)} = ${formatNumber(speed * time)} total distance units.`;
+      }
+
+      const percentOfMatch = q.match(/(?:what is|how much is|find)\s+(\d+(?:\.\d+)?)\s*(?:percent|%)\s+of\s+(\d+(?:\.\d+)?)/);
+      if (percentOfMatch) {
+        const result = Number(percentOfMatch[1]) / 100 * Number(percentOfMatch[2]);
+        return `Convert the percent to a decimal: ${percentOfMatch[1]}% = ${formatNumber(Number(percentOfMatch[1]) / 100)}.\nThen multiply: ${formatNumber(Number(percentOfMatch[1]) / 100)} × ${percentOfMatch[2]} = ${formatNumber(result)}.`;
+      }
+
+      const percentChangeMatch = q.match(/(?:from|of)\s+(\d+(?:\.\d+)?)\s+(?:to|and)\s+(\d+(?:\.\d+)?)/);
+      if (/percent.*(increase|decrease|change)|(?:increase|decrease|change).*percent/.test(q) && percentChangeMatch) {
+        const before = Number(percentChangeMatch[1]);
+        const after = Number(percentChangeMatch[2]);
+        const change = (after - before) / before * 100;
+        return `Percent change = (new − original) ÷ original × 100\n(${after} − ${before}) ÷ ${before} × 100 = ${formatNumber(change)}%.`;
+      }
+
+      const ratioMatch = q.match(/ratio(?:\s+is)?\s+(\d+)\s*(?:to|:)\s*(\d+).*?(?:total|totals?)\s+(?:is\s+)?(\d+(?:\.\d+)?)/);
+      if (ratioMatch) {
+        const first = Number(ratioMatch[1]);
+        const second = Number(ratioMatch[2]);
+        const total = Number(ratioMatch[3]);
+        const firstShare = total * first / (first + second);
+        const secondShare = total * second / (first + second);
+        return `The ratio has ${first + second} total parts.\nEach part = ${total} ÷ ${first + second} = ${formatNumber(total / (first + second))}.\nThe shares are ${formatNumber(firstShare)} and ${formatNumber(secondShare)}.`;
+      }
+
+      const areaMatch = q.match(/(?:area of|area).*?(?:length)\s+(\d+(?:\.\d+)?)\s*(?:and|by)\s*(?:width\s*)?(\d+(?:\.\d+)?)/);
+      if (areaMatch) {
+        const length = Number(areaMatch[1]);
+        const width = Number(areaMatch[2]);
+        return `Area of a rectangle = length × width\n${length} × ${width} = ${formatNumber(length * width)} square units.`;
+      }
+
+      const ageMatch = q.match(/(?:([a-z]+)\s+is\s+)?(\d+)\s+years?\s+older\s+than\s+(?:([a-z]+)).*?(?:sum|together|combined|add up to|add to).*?(\d+)/);
+      if (ageMatch) {
+        const difference = Number(ageMatch[2]);
+        const sum = Number(ageMatch[4]);
+        const younger = (sum - difference) / 2;
+        const older = younger + difference;
+        return `Let the younger person's age be x. The older person is x + ${difference}.\nTogether: x + (x + ${difference}) = ${sum}.\n2x + ${difference} = ${sum}, so x = ${formatNumber(younger)}.\nThe ages are ${formatNumber(younger)} and ${formatNumber(older)}.`;
+      }
+
+      const taxMatch = q.match(/(?:cost|price).*?\$(\d+(?:\.\d+)?)|\$(\d+(?:\.\d+)?).*?(?:cost|price)/);
+      if (taxMatch && /(tax|discount|sale|tip)/.test(q)) {
+        const price = Number(taxMatch[1] || taxMatch[2]);
+        const rateMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:percent|%)/);
+        if (rateMatch) {
+          const rate = Number(rateMatch[1]) / 100;
+          if (/discount|sale/.test(q)) {
+            const saving = price * rate;
+            return `Discount = ${rateMatch[1]}% of $${formatNumber(price)} = $${formatNumber(saving)}.\nSale price = $${formatNumber(price)} − $${formatNumber(saving)} = $${formatNumber(price - saving)}.`;
+          }
+          const extra = price * rate;
+          return `Extra amount = ${rateMatch[1]}% of $${formatNumber(price)} = $${formatNumber(extra)}.\nFinal amount = $${formatNumber(price)} + $${formatNumber(extra)} = $${formatNumber(price + extra)}.`;
+        }
+      }
+
+      return null;
+    }
+
+    function answerTranslation(question) {
+      const dictionaries = {
+        spanish: { hello: 'hola', goodbye: 'adiós', please: 'por favor', thankyou: 'gracias', thanks: 'gracias', yes: 'sí', no: 'no', goodmorning: 'buenos días', goodnight: 'buenas noches', friend: 'amigo', water: 'agua', food: 'comida', house: 'casa', book: 'libro', cat: 'gato', dog: 'perro', love: 'amor', where: 'dónde', why: 'por qué', how: 'cómo', what: 'qué', this: 'este', that: 'ese', 'goodbye': 'adiós' },
+        french: { hello: 'bonjour', goodbye: 'au revoir', please: 's’il vous plaît', thankyou: 'merci', thanks: 'merci', yes: 'oui', no: 'non', goodmorning: 'bonjour', goodnight: 'bonne nuit', friend: 'ami', water: 'eau', food: 'nourriture', house: 'maison', book: 'livre', cat: 'chat', dog: 'chien', love: 'amour', where: 'où', why: 'pourquoi', how: 'comment', what: 'quoi' },
+        german: { hello: 'hallo', goodbye: 'auf Wiedersehen', please: 'bitte', thankyou: 'danke', thanks: 'danke', yes: 'ja', no: 'nein', goodmorning: 'guten Morgen', goodnight: 'gute Nacht', friend: 'Freund', water: 'Wasser', food: 'Essen', house: 'Haus', book: 'Buch', cat: 'Katze', dog: 'Hund', love: 'Liebe', where: 'wo', why: 'warum', how: 'wie', what: 'was' },
+        italian: { hello: 'ciao', goodbye: 'arrivederci', please: 'per favore', thankyou: 'grazie', thanks: 'grazie', yes: 'sì', no: 'no', goodmorning: 'buongiorno', goodnight: 'buonanotte', friend: 'amico', water: 'acqua', food: 'cibo', house: 'casa', book: 'libro', cat: 'gatto', dog: 'cane', love: 'amore', where: 'dove', why: 'perché', how: 'come', what: 'che cosa' },
+        japanese: { hello: 'こんにちは (konnichiwa)', goodbye: 'さようなら (sayounara)', please: 'お願いします (onegaishimasu)', thankyou: 'ありがとう (arigatou)', thanks: 'ありがとう (arigatou)', yes: 'はい (hai)', no: 'いいえ (iie)', goodmorning: 'おはよう (ohayou)', goodnight: 'おやすみ (oyasumi)', friend: '友達 (tomodachi)', water: '水 (mizu)', food: '食べ物 (tabemono)', house: '家 (ie)', book: '本 (hon)', cat: '猫 (neko)', dog: '犬 (inu)', love: '愛 (ai)', where: 'どこ (doko)', why: 'なぜ (naze)', how: 'どう (dou)', what: '何 (nan)' }
+      };
+
+      const q = question.toLowerCase().replace(/^(translate\s+|what is\s+)/, '').trim();
+      const toMatch = q.match(/(?:translate\s+)?["']?(.+?)["']?\s+(?:to|in|into)\s+(spanish|french|german|italian|japanese)/);
+      if (toMatch) {
+        const phrase = toMatch[1].replace(/^(the word |the phrase )/, '').replace(/[.?!]$/, '').trim().replace(/ /g, '');
+        const language = toMatch[2];
+        const translation = dictionaries[language][phrase] || dictionaries[language][phrase.replace(/\s/g, '')];
+        if (translation) return `“${toMatch[1]}” in ${language} is “${translation}”.`;
+        return `I don’t have a reliable translation for “${toMatch[1]}” in ${language} in my built-in dictionary. Try a common word such as hello, thanks, water, house, or friend.`;
+      }
+
+      return null;
+    }
+
+    function answerGradeLevel(question) {
+      const q = question.toLowerCase();
+
+      const slopeMatch = q.match(/slope.*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\).*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+      if (slopeMatch) {
+        const x1 = Number(slopeMatch[1]);
+        const y1 = Number(slopeMatch[2]);
+        const x2 = Number(slopeMatch[3]);
+        const y2 = Number(slopeMatch[4]);
+        if (x2 - x1 === 0) return `Slope = (y₂ − y₁) ÷ (x₂ − x₁). The x-values are both ${x1}, so this is a vertical line and the slope is undefined.`;
+        const slope = (y2 - y1) / (x2 - x1);
+        return `Slope = (y₂ − y₁) ÷ (x₂ − x₁)\n= (${y2} − ${y1}) ÷ (${x2} − ${x1})\n= ${formatNumber(slope)}. In y = mx + b form, m = ${formatNumber(slope)}.`;
+      }
+
+      const pythagMatch = q.match(/(?:right triangle|pythagorean).*(?:legs?|a=?\s*)(\d+(?:\.\d+)?)\s*(?:and|,|b=?\s*)(\d+(?:\.\d+)?)/);
+      if (pythagMatch) {
+        const a = Number(pythagMatch[1]);
+        const b = Number(pythagMatch[2]);
+        return `Pythagorean theorem: a² + b² = c²\n${a}² + ${b}² = c²\n${formatNumber(a * a)} + ${formatNumber(b * b)} = c²\nc = √${formatNumber(a * a + b * b)} = ${formatNumber(Math.sqrt(a * a + b * b))}.`;
+      }
+
+      const exponentMatch = q.match(/(?:scientific notation|write).*?(-?\d+(?:\.\d+)?)\s*(?:times 10 to|x10\^|×10\^)/);
+      if (exponentMatch) {
+        return `Scientific notation is written as a number from 1 to 10 multiplied by a power of 10. Check that the decimal is after the first nonzero digit and count the places the decimal moved.`;
+      }
+
+      if (/slope intercept|y\s*=\s*mx\s*[+]\s*b/.test(q)) {
+        return `In y = mx + b:\n• m is the slope: rise ÷ run\n• b is the y-intercept: the point (0, b)\n• Example: y = 3x − 2 has slope 3 and y-intercept −2.`;
+      }
+
+      if (/mean|average/.test(q) && /data|numbers|scores/.test(q)) {
+        return `Mean (average) = add all values, then divide by the number of values.\nExample: 8, 10, 12 has a mean of (8 + 10 + 12) ÷ 3 = 10.`;
+      }
+
+      if (/median/.test(q)) {
+        return `To find the median:\n1. Put the numbers in order from least to greatest.\n2. Choose the middle number.\n3. For an even number of values, average the two middle numbers.`;
+      }
+
+      if (/theme/.test(q) && /(story|passage|text|poem|book)/.test(q)) {
+        return `A theme is a central message or deeper idea, not one plot event.\nLook for repeated ideas, character changes, conflicts, and the resolution. State the theme as a complete idea, such as “People can grow stronger through adversity,” rather than a one-word topic.`;
+      }
+
+      if (/main idea|central idea/.test(q)) {
+        return `Find the central idea by asking what the whole passage is mainly about.\n1. Identify the topic.\n2. Find what the author says or explains about it.\n3. Combine the topic and important message into one sentence.\n4. Check that it covers the passage as a whole.`;
+      }
+
+      if (/figurative language|simile|metaphor|personification|imagery/.test(q)) {
+        return `Figurative language uses words beyond a literal meaning:\n• Simile: comparison using “like” or “as”\n• Metaphor: direct comparison\n• Personification: human traits given to a nonhuman thing\n• Imagery: descriptive language appealing to the senses\nExplain both the literal comparison and the effect or meaning it creates.`;
+      }
+
+      if (/tone|mood/.test(q)) {
+        return `Tone is the author or narrator’s attitude toward a subject. Mood is the feeling created in the reader. Use specific word-choice evidence, such as “angry,” “hopeful,” “ominous,” or “playful,” and explain how the details support it.`;
+      }
+
+      if (/claim.*evidence|evidence.*claim|textual evidence/.test(q)) {
+        return `To support a claim:\n1. State a clear claim.\n2. Quote or accurately paraphrase a relevant detail.\n3. Explain how that detail proves or strengthens the claim.\nUse the phrase “This evidence shows…” to make the connection explicit.`;
+      }
+
+      if (/atom|atomic number|neutron|electron|proton/.test(q)) {
+        return `Atoms contain protons and neutrons in the nucleus and electrons in regions around it.\n• Atomic number = number of protons\n• Mass number = protons + neutrons\n• In a neutral atom, protons = electrons`;
+      }
+
+      if (/cell (wall|membrane)|plant cell|animal cell/.test(q)) {
+        return `Plant and animal cells share structures such as a nucleus, cytoplasm, mitochondria, and cell membrane. Plant cells also usually have a cell wall, chloroplasts, and a large central vacuole. Chloroplasts perform photosynthesis.`;
+      }
+
+      if (/state of matter|solid liquid gas|particle/.test(q)) {
+        return `States of matter differ mainly in particle arrangement and motion:\n• Solid: fixed shape and volume; particles vibrate in place\n• Liquid: fixed volume but changing shape; particles slide past each other\n• Gas: changing shape and volume; particles move freely and spread out`;
+      }
+
+      if (/periodic table|groups|periods/.test(q)) {
+        return `The periodic table organizes elements by atomic number. Elements in the same group have similar valence-electron patterns and often similar chemical properties. Periods are horizontal rows. Elements in each period add electrons across the row.`;
+      }
+
+      if (/newton.*law|law of motion/.test(q)) {
+        return `Newton’s three laws:\n1. Inertia: objects resist changes in motion unless acted on by a net force.\n2. F = ma: acceleration depends on net force and mass.\n3. Action-reaction: forces occur in equal and opposite pairs.`;
+      }
+
+      if (/kinetic energy|potential energy/.test(q)) {
+        return `Kinetic energy is energy of motion: KE = ½mv². Potential energy is stored energy due to position or condition. Example: a lifted object has gravitational potential energy; as it falls, that energy changes toward kinetic energy.`;
+      }
+
+      return null;
+    }
+
+    function answerKnowledge(question) {
+      const q = question.toLowerCase()
+        .replace(/jututsu\s+kaizen/g, 'jujutsu kaisen')
+        .replace(/jujitsu\s+kaisen/g, 'jujutsu kaisen');
+      const facts = {
+        'how many continents are there': 'There are 7 continents: Africa, Antarctica, Asia, Europe, North America, Australia/Oceania, and South America.',
+        'how many planets are in our solar system': 'Our solar system has 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.',
+        'what is the largest planet': 'Jupiter is the largest planet in our solar system.',
+        'what is the smallest planet': 'Mercury is the smallest planet in our solar system.',
+        'what is the capital of france': 'The capital of France is Paris.',
+        'what is the capital of japan': 'The capital of Japan is Tokyo.',
+        'what is the capital of italy': 'The capital of Italy is Rome.',
+        'what is the capital of the united states': 'The capital of the United States is Washington, D.C.',
+        'what is photosynthesis': 'Photosynthesis is the process plants use to convert light energy, water, and carbon dioxide into glucose and oxygen.',
+        'what is gravity': 'Gravity is the attraction between objects with mass. It keeps planets in orbit and gives objects weight on a planet’s surface.',
+        'who wrote romeo and juliet': 'William Shakespeare wrote Romeo and Juliet.',
+        'who wrote hamlet': 'William Shakespeare wrote Hamlet.',
+        'what year did world war ii end': 'World War II ended in 1945.',
+        'what is the speed of light': 'The speed of light in a vacuum is approximately 299,792,458 metres per second.',
+        'how many degrees is a right angle': 'A right angle is 90 degrees.',
+        'how many degrees are in a triangle': 'The interior angles of a triangle add up to 180 degrees.',
+        'helldivers 2 lore': 'Helldivers 2 is set after the Galactic War; Super Earth presents managed democracy as a fight for freedom, while Helldivers spread that rule across alien worlds. The major threats include Terminids, Automatons, and later Illuminate conflicts. Lore frequently leaves Super Earth propaganda, cyborg history, black-site secrecy, and the cost of sacrifice intentionally ambiguous.',
+        'what is super earth': 'Super Earth is the centralized human government in Helldivers 2. Its Helldivers enforce “managed democracy,” and the game frames much of its messaging as propaganda. Super Earth recruits citizens to defend humanity while concealing or distorting inconvenient history.',
+        'who are the automatons': 'The Automatons are robotic factions modeled on a former Cyborg war against Super Earth. They are associated with the Severin Sector and use industrial, Soviet-inspired equipment and human-like Terminids as the war economy expands.',
+        'who are the terminids': 'Terminids are hostile insectoid creatures used before the Second Galactic War as a resource source for Super Earth’s Terminid Control System and E-710. Escaped specimens became outbreaks that the Helldivers must contain or eradicate.',
+        'who are the illuminate': 'The Illuminate are the Squ’ith civilization: advanced, psionic, and formerly defeated in the First Galactic War. They return as a technologically and magically developed enemy led in part by the Great Host, challenging Helldiver control of the galaxy.',
+        'what is the first galactic war': 'The First Galactic War is the historical conflict in Helldivers lore when Super Earth defeated the first Illuminate invasion and later fought Cyborg and Terminid threats. The Second Galactic War is the ongoing war depicted in Helldivers 2.',
+        'what is e-710': 'E-710 is an oil-like, extremely valuable substance refined from Terminid larvae and used as fuel and resources for Super Earth’s military economy. The “preservation” and control of Terminid farms are major causes of the war narrative.',
+        'helldivers 2 managed democracy': 'Managed democracy is Super Earth’s satirical governing ideology. Citizens are told they freely choose democracy under a tightly controlled system, while Helldivers spread compulsory freedom across the galaxy.',
+        'jujutsu kaisen lore': 'Jujutsu Kaisen follows sorcerers who fight curses born from negative human emotion. Curse energy comes from cursed energy produced by negative emotion and is shaped by a sorcerer’s technique. Yuji Itadori becomes Sukuna’s vessel, while Gojo and his allies try to change a hierarchy that has harmed sorcerers for generations.',
+        'who is yuji itadori': 'Yuji Itadori is the main protagonist of Jujutsu Kaisen. He gained immense physical ability, absorbed Sukuna’s finger, and shares his body with Ryomen Sukuna. Yuji’s technique is related to Shrines and cursed energy effects revealed later in the story, and he seeks to give people a proper death.',
+        'who is sukuna': 'Ryomen Sukuna is the King of Curses. He was a four-armed human sorcerer whose remains became twenty cursed objects called fingers. After Yuji becomes his vessel, Sukuna attempts to regain full power and rule through his Shrine techniques, especially dismantle and cleave.',
+        'who is satoru gojo': 'Satoru Gojo is the strongest jujutsu sorcerer and a teacher at Jujutsu High. His Limitless technique controls space, and his six eyes give precise cursed-energy vision. His Domain Expansion is Unlimited Void.',
+        'who is megumi fushiguro': 'Megumi Fushiguro is a jujutsu student descended from the Zenin clan. He uses the Ten Shadows Technique to summon shikigami, including Divine Dogs, Nue, Toad, Great Serpent, and the eight-handled sword of Mahoraga.',
+        'who is nobara kugisaki': 'Nobara Kugisaki is a first-year student at Tokyo Jujutsu High. Her Straw Doll Technique lets her fight with nails and cursed energy through resonance and hair-based Ritual of Thorns, and she values living an authentic life.',
+        'what is cursed energy': 'Cursed energy is negative emotional energy produced by human feelings such as fear and anger. Jujutsu sorcerers control it through cursed techniques, while curses are manifestations that use it to harm people.',
+        'what is a domain expansion': 'A domain expansion creates a barrier containing a guaranteed-hit technique based on innate cursed techniques. Inside the domain, the user’s technique becomes stronger and opponents are more likely to be hit.',
+        'what is the culling game': 'The Culling Game is Kenjaku’s plan to merge all of Japan with Tengen and force sorcerers and awakened humans into a nationwide cursed-competition. Players gain points by killing others and can spend points to change cursed techniques or gain rules advantages.',
+        'what happened in shibuya': 'During the Shibuya Incident, Kenjaku, Mahito, Jogo, Dagon, and Hanami were among the curses and curse users involved in a coordinated attack. Gojo was sealed in the Prison Realm, major sorcerers died or suffered lasting injuries, and Sukuna’s influence escalated.',
+        'who is toji fushiguro': 'Toji Fushiguro, once known as the Sorcerer Killer, was born without cursed energy but possessed exceptional physical ability and Heavenly Restriction. He uses exceptional senses and vast cursed tools to hunt sorcerers.',
+        'who is kenjaku': 'Kenjaku is a centuries-old ancient sorcerer who switches between host bodies and plans to merge humanity with Tengen. His apparent host in the main story is Suguru Geto, and he orchestrates the Culling Game.'
+      };
+
+      for (const [prompt, answer] of Object.entries(facts)) {
+        if (q.includes(prompt)) return answer;
+      }
+
+      const topicMatches = [
+        [/helldivers? 2|super earth|terminids?|automatons?|illuminate|galactic war|e-710|managed democracy/, 'Helldivers 2 lore: Super Earth is a satirical managed-democracy regime that sends Helldivers to fight Terminids, Automatons, and the returned Illuminate across the Galactic War. Much of the story is told through propaganda, shifting front-line reports, and ambiguous secrecy, so surviving details may be revised as Arrowhead updates the galactic campaign.'],
+        [/jujutsu kaisen|jjk|yuji itadori|sukuna|satoru gojo|megumi fushiguro|nobara kugisaki|cursed energy|domain expansion|culling game|shibuya|toji fushiguro|kenjaku/, 'Jujutsu Kaisen lore: Jujutsu sorcerers use cursed energy to battle curses created by negative human emotion. Major story conflicts include Sukuna’s possession of Yuji, Gojo’s sealing and the modern sorcery power struggle, Kenjaku’s Culling Game, and the Shibuya Incident. Ask about a specific character, technique, arc, or concept for a focused explanation.'],
+        [/photosynthes/, 'Photosynthesis turns light, carbon dioxide, and water into glucose and oxygen in plants.'],
+        [/mitochondria/, 'Mitochondria are organelles that produce much of a cell’s usable energy through cellular respiration.'],
+        [/pythagorean theorem|pythagoras/, 'The Pythagorean theorem states that a² + b² = c² for a right triangle, where c is the hypotenuse.'],
+        [/density/, 'Density is mass divided by volume. Formula: density = mass ÷ volume.'],
+        [/force.*mass.*acceleration|newton.*second law/, 'Newton’s second law is F = ma: force equals mass multiplied by acceleration.'],
+        [/speed.*distance.*time/, 'Speed = distance ÷ time.'],
+        [/water.*boil|boiling point.*water/, 'At standard atmospheric pressure, water boils at 100°C or 212°F.']
+      ];
+
+      for (const [pattern, answer] of topicMatches) {
+        if (pattern.test(q)) return answer;
+      }
+
+      return null;
+    }
+
+    function answerMath(question) {
+      let source = question.trim().replace(/[×]/g, '*').replace(/[÷]/g, '/');
+
+      const percentMatch = source.match(/(?:what is )?(\d+(?:\.\d+)?)\s*(?:percent|%)\s*(?:of\s*)?(\d+(?:\.\d+)?)/i);
+      if (percentMatch) {
+        const result = Number(percentMatch[1]) / 100 * Number(percentMatch[2]);
+        return `${percentMatch[1]}% of ${percentMatch[2]} = ${formatNumber(result)}`;
+      }
+
+      source = source
+        .replace(/^what is\s+/i, '')
+        .replace(/^calculate\s+/i, '')
+        .replace(/^compute\s+/i, '')
+        .replace(/^evaluate\s+/i, '')
+        .replace(/^solve\s+/i, '')
+        .replace(/\bplus\b/gi, '+')
+        .replace(/\bminus\b/gi, '-')
+        .replace(/\btimes\b|\bmultiplied by\b/gi, '*')
+        .replace(/\bdivided by\b/gi, '/')
+        .replace(/\bsquared\b/gi, '^2')
+        .replace(/\bcubed\b/gi, '^3')
+        .replace(/[?!.]$/, '')
+        .trim();
+
+      const squareRootMatch = source.match(/^(?:square root of|sqrt)\s*\(?(.+?)\)?$/i);
+      if (squareRootMatch) {
+        const value = evaluateExpression(squareRootMatch[1]);
+        if (value !== null && value >= 0) return `√${formatNumber(value)} = ${formatNumber(Math.sqrt(value))}`;
+      }
+
+      if (/^[0-9xX+\-*\/^().\s]+$/.test(source) && /=/.test(source) === false) {
+        const result = evaluateExpression(source);
+        if (result !== null) return `${question.replace(/[?]$/, '').trim()} = ${formatNumber(result)}`;
+      }
+
+      const equationMatch = source.match(/^(.+)=(.+)$/);
+      if (equationMatch && /^[0-9xX+\-*\/^().=\s]+$/.test(source)) {
+        const left = equationMatch[1].trim();
+        const right = equationMatch[2].trim();
+        if (/[xX]/.test(left + right)) {
+          try {
+            const leftAtZero = evaluateExpression(left.replace(/[xX]/g, '(0)'));
+            const leftAtOne = evaluateExpression(left.replace(/[xX]/g, '(1)'));
+            const rightAtZero = evaluateExpression(right.replace(/[xX]/g, '(0)'));
+            const rightAtOne = evaluateExpression(right.replace(/[xX]/g, '(1)'));
+            if ([leftAtZero, leftAtOne, rightAtZero, rightAtOne].every(Number.isFinite)) {
+              const leftCoefficient = leftAtOne - leftAtZero;
+              const rightCoefficient = rightAtOne - rightAtZero;
+              const coefficient = leftCoefficient - rightCoefficient;
+              const constant = rightAtZero - leftAtZero;
+              if (coefficient !== 0) {
+                const solution = constant / coefficient;
+                return `x = ${formatNumber(solution)}\nCheck: ${source.replace(/(\d)(?=[xX])/g, '$1*').replace(/[xX]/g, `(${formatNumber(solution)})`)}`;
+              }
+              if (leftAtZero === rightAtZero) return 'This equation is true for every value of x.';
+              return 'This equation has no solution.';
+            }
+          } catch (_) {}
+        }
+      }
+
+      return null;
+    }
+
+    function formatNumber(value) {
+      if (!Number.isFinite(value)) return 'undefined';
+      const rounded = Math.round((value + Number.EPSILON) * 1e10) / 1e10;
+      return String(Object.is(rounded, -0) ? 0 : rounded);
+    }
+
+    function evaluateExpression(expression) {
+      let text = expression.replace(/[xX]/g, '(0)').replace(/\s+/g, '');
+      text = text.replace(/(\d|\))(?=\()/g, '$1*');
+      if (!/^[0-9+\-*\/^().]+$/.test(text)) return null;
+
+      let position = 0;
+
+      function parseNumber() {
+        let start = position;
+        if (text[position] === '.') position++;
+        while (/\d/.test(text[position] || '')) position++;
+        if (text[position] === '.') {
+          position++;
+          while (/\d/.test(text[position] || '')) position++;
+        }
+        if (position === start) return null;
+        return Number(text.slice(start, position));
+      }
+
+      function parsePrimary() {
+        if (text[position] === '+') { position++; return parsePrimary(); }
+        if (text[position] === '-') { position++; return -parsePrimary(); }
+        if (text[position] === '(') {
+          position++;
+          const value = parseExpression();
+          if (text[position] !== ')') throw new Error('Missing parenthesis');
+          position++;
+          return value;
+        }
+        const value = parseNumber();
+        if (value === null) throw new Error('Invalid number');
+        return value;
+      }
+
+      function parsePower() {
+        let value = parsePrimary();
+        if (text[position] === '^') {
+          position++;
+          value = Math.pow(value, parsePower());
+        }
+        return value;
+      }
+
+      function parseTerm() {
+        let value = parsePower();
+        while (text[position] === '*' || text[position] === '/') {
+          const operator = text[position++];
+          const next = parsePower();
+          value = operator === '*' ? value * next : value / next;
+        }
+        return value;
+      }
+
+      function parseExpression() {
+        let value = parseTerm();
+        while (text[position] === '+' || text[position] === '-') {
+          const operator = text[position++];
+          const next = parseTerm();
+          value = operator === '+' ? value + next : value - next;
+        }
+        return value;
+      }
+
+      try {
+        const value = parseExpression();
+        return position === text.length && Number.isFinite(value) ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+  </script>
+</body>
+</html>
