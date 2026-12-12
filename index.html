@@ -212,6 +212,39 @@
       cursor: pointer;
     }
 
+    .api-key-dialog {
+      width: min(440px, calc(100% - 32px));
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+    }
+
+    .api-key-dialog::backdrop { background: rgba(15, 22, 18, .5); }
+    .api-key-dialog h2 { margin: 0 0 8px; font-size: 21px; }
+    .api-key-dialog p { color: var(--muted); line-height: 1.5; }
+    .api-key-dialog label { display: block; margin: 18px 0 6px; font-size: 14px; }
+    .api-key-dialog input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .api-key-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .api-key-actions button {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .api-key-actions button[type="submit"] { background: var(--green); color: white; }
+
     :root[data-theme="dark"] .avatar { background: #34443a; }
     :root[data-theme="dark"] .message.assistant .avatar { background: var(--green); }
     :root[data-theme="dark"] .message.user .bubble { background: #2a362f; }
@@ -420,6 +453,7 @@
       <header class="topbar">
         <div class="model-name">Blobolo 1.0</div>
         <div class="top-actions">
+          <button class="icon-button" id="apiKeyButton" type="button" title="Set up Gemini" aria-label="Set up Gemini">✦</button>
           <button class="icon-button" id="themeToggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode">◐</button>
           <button class="icon-button" id="clearChat" type="button" title="Clear conversation" aria-label="Clear conversation">↻</button>
         </div>
@@ -428,12 +462,14 @@
       <section class="chat" id="chat" aria-live="polite">
         <div class="welcome" id="welcome">
           <h1>What are we thinking about?</h1>
-          <p>Ask a question, explore an idea, or get help starting something new.</p>
+          <p>Ask a question, explore an idea, or learn about animals and the natural world.</p>
           <div class="prompts">
+            <button class="prompt" type="button" data-prompt="Tell me fascinating facts about snow leopards"><strong>Animals</strong>Explore wildlife, habitats, and animal behavior</button>
             <button class="prompt" type="button" data-prompt="Explain a difficult topic in simple terms"><strong>Explain</strong>Turn a complex idea into plain language</button>
             <button class="prompt" type="button" data-prompt="Help me plan a productive day"><strong>Plan</strong>Organize a task or an entire day</button>
             <button class="prompt" type="button" data-prompt="Give me a creative idea for a small project"><strong>Create</strong>Start with a fresh creative idea</button>
             <button class="prompt" type="button" data-prompt="Brainstorm solutions to a problem"><strong>Solve</strong>Explore options and tradeoffs</button>
+            <button class="prompt" type="button" data-prompt="What are food grains?"><strong>Learn</strong>Explore food, grains, and everyday facts</button>
           </div>
         </div>
       </section>
@@ -450,6 +486,22 @@
     </main>
   </div>
 
+  <dialog class="api-key-dialog" id="apiKeyDialog" aria-labelledby="apiKeyTitle">
+    <form id="apiKeyForm">
+      <h2 id="apiKeyTitle">Connect Gemini</h2>
+      <p>Enter your Gemini API key to use Gemini for chat answers. Without a key, Blobolo uses its built-in answers and Google search links.</p>
+      <p>Your key is kept in this tab’s session storage and sent directly from your browser to Google. Don’t use this on a shared device. A server-side proxy is safer for a public app.</p>
+      <p>Google account quotas or billing may apply. Restrict your key to the Gemini API and your site’s domain where supported.</p>
+      <label for="apiKeyInput">Gemini API key</label>
+      <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key" />
+      <div class="api-key-actions">
+        <button id="clearApiKey" type="button">Remove key</button>
+        <button type="button" id="cancelApiKey">Cancel</button>
+        <button type="submit">Save key</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
     const chat = document.getElementById('chat');
     const welcome = document.getElementById('welcome');
@@ -458,6 +510,35 @@
     const composer = document.getElementById('composer');
     const history = document.getElementById('history');
     const themeToggle = document.getElementById('themeToggle');
+    const apiKeyDialog = document.getElementById('apiKeyDialog');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiKeyForm = document.getElementById('apiKeyForm');
+    const apiKeyStorageKey = 'blobolo-gemini-api-key';
+    let geminiApiKey = sessionStorage.getItem(apiKeyStorageKey) || '';
+
+    document.getElementById('apiKeyButton').addEventListener('click', () => {
+      apiKeyInput.value = geminiApiKey;
+      apiKeyDialog.showModal();
+      apiKeyInput.focus();
+    });
+
+    apiKeyForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const key = apiKeyInput.value.trim();
+      if (!key) return;
+      sessionStorage.setItem(apiKeyStorageKey, key);
+      geminiApiKey = key;
+      apiKeyDialog.close();
+    });
+
+    document.getElementById('clearApiKey').addEventListener('click', () => {
+      sessionStorage.removeItem(apiKeyStorageKey);
+      geminiApiKey = '';
+      apiKeyInput.value = '';
+      apiKeyDialog.close();
+    });
+
+    document.getElementById('cancelApiKey').addEventListener('click', () => apiKeyDialog.close());
 
     const savedTheme = localStorage.getItem('blobolo-theme');
     const initialTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -510,7 +591,7 @@
       input.focus();
     }
 
-    function ask(question) {
+    async function ask(question) {
       const clean = question.trim();
       if (!clean) return;
 
@@ -526,20 +607,86 @@
       chat.appendChild(typing);
       chat.scrollTop = chat.scrollHeight;
 
-      window.setTimeout(() => {
+      try {
+        const answer = geminiApiKey
+          ? await askGemini(clean)
+          : generateAnswer(clean);
         typing.remove();
-        addMessage('assistant', generateAnswer(clean));
+        addMessage(
+          'assistant',
+          answer || 'I don’t have a built-in answer for that yet. You can search Google for this question and check reliable sources.',
+          answer ? null : clean
+        );
+      } catch (error) {
+        typing.remove();
+        const reason = error instanceof Error ? error.message : 'Unknown error';
+        addMessage('assistant', `Gemini request failed: ${reason}`, clean);
+      } finally {
         addHistory(clean);
-      }, 650 + Math.random() * 650);
+      }
     }
 
-    function addMessage(role, text) {
+    async function askGemini(question) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': geminiApiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: question }] }],
+            generationConfig: { maxOutputTokens: 1024, temperature: 0.7 }
+          })
+        });
+
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          result = null;
+        }
+
+        if (response.ok) {
+          const answer = result?.candidates?.[0]?.content?.parts
+            ?.map((part) => part.text || '')
+            .join('')
+            .trim();
+          if (!answer) throw new Error('Gemini returned no text. Check the key and try again.');
+          return answer;
+        }
+
+        if ([502, 503, 504].includes(response.status) && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          continue;
+        }
+
+        throw new Error(
+          [502, 503, 504].includes(response.status)
+            ? `Gemini is temporarily unavailable (HTTP ${response.status}). Please try again shortly.`
+            : (result?.error?.message || `Google returned HTTP ${response.status}`)
+        );
+      }
+
+      throw new Error('Gemini is temporarily unavailable. Please try again shortly.');
+    }
+
+    function addMessage(role, text, searchQuery = null) {
       const message = document.createElement('div');
       message.className = `message ${role}`;
       message.innerHTML = role === 'assistant'
         ? `<div class="avatar">B</div><div class="bubble"></div>`
         : `<div class="bubble"></div><div class="avatar">You</div>`;
-      message.querySelector('.bubble').textContent = text;
+      const bubble = message.querySelector('.bubble');
+      bubble.textContent = text;
+      if (role === 'assistant' && searchQuery) {
+        const searchLink = document.createElement('a');
+        searchLink.href = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+        searchLink.target = '_blank';
+        searchLink.rel = 'noopener noreferrer';
+        searchLink.textContent = 'Search Google for this question';
+        bubble.append(document.createElement('br'), searchLink);
+      }
       chat.appendChild(message);
       chat.scrollTop = chat.scrollHeight;
     }
@@ -612,7 +759,7 @@
         return "You’re welcome. If you want to go further, tell me what you’d like to change or improve.";
       }
 
-      return `I can help with this, but I need one more detail. Your question about “${question}” is missing the context, constraints, or format you want.\n\nTry an 8th-grade question like “Find the slope between (1, 2) and (5, 10),” “Explain the theme of a passage,” “What is Newton’s second law?,” or ask for Helldivers 2 or Jujutsu Kaisen lore.`;
+      return null;
     }
 
     function normalizeQuestion(question) {
@@ -892,6 +1039,39 @@
         'what is the capital of italy': 'The capital of Italy is Rome.',
         'what is the capital of the united states': 'The capital of the United States is Washington, D.C.',
         'what is photosynthesis': 'Photosynthesis is the process plants use to convert light energy, water, and carbon dioxide into glucose and oxygen.',
+        'what are food grains': 'Food grains are edible seeds harvested mainly from cereal grasses. Common examples include rice, wheat, maize (corn), oats, barley, millet, and sorghum. They are staple foods around the world and are often ground into flour or cooked whole.',
+        'tell me fascinating facts about snow leopards': 'Snow leopards are elusive big cats adapted to the high mountains of Central and South Asia. Their thick, smoky-gray spotted coats camouflage them on rocky slopes, and their broad, fur-covered paws act like snowshoes. A very long tail helps them balance on steep terrain and can wrap around the body for warmth. They mostly hunt wild sheep and goats, and are classified as Vulnerable. Unlike lions and tigers, snow leopards cannot roar.',
+        'what is a snow leopard': 'The snow leopard is a large cat native to the high mountains of Central and South Asia. Its thick spotted coat provides camouflage and warmth, broad fur-covered paws help it cross snow, and its long tail aids balance on steep slopes. Snow leopards mainly prey on wild sheep and goats and are classified as Vulnerable.',
+        'where do snow leopards live': 'Snow leopards live across the high mountain ranges of Central and South Asia, including parts of the Himalayas and the Tibetan Plateau. They use rugged, rocky terrain and alpine meadows, often at elevations of roughly 3,000–5,500 metres, though they may range lower in winter.',
+        'what do snow leopards eat': 'Snow leopards mainly hunt wild sheep and goats, such as blue sheep and ibex. They may also eat marmots, hares, birds, and other small animals, and sometimes prey on livestock where their ranges overlap with people.',
+        'why are snow leopards endangered': 'Snow leopards are classified as Vulnerable. They face threats including poaching, loss and fragmentation of habitat, declining wild prey, conflict with herders when livestock is killed, and climate change. Protected areas, wildlife corridors, anti-poaching work, and community programs can help.',
+        'how are snow leopards adapted to cold': 'Snow leopards have dense insulating fur, a thick tail that can cover the face while resting, and broad paws with fur between the toes that help spread their weight on snow. Their compact ears and body also reduce heat loss.',
+        'can snow leopards roar': 'No. Snow leopards cannot roar like lions and tigers. They make other sounds, including chuffing, growling, hissing, and a high-pitched call sometimes called a “yowl” or “main.”',
+        'what is a tiger': 'Tigers are the largest living cat species. They are solitary hunters with striped coats that provide camouflage in vegetation, and they live in parts of Asia. Tigers are endangered, mainly because of habitat loss, poaching, and declining prey.',
+        'what is an elephant': 'Elephants are the largest living land animals. African and Asian elephants have large ears, trunks used for breathing, smelling, drinking, and grasping, and complex social lives. They are herbivores that can reshape habitats as they feed and travel.',
+        'what is a red panda': 'Red pandas are small, tree-dwelling mammals from the eastern Himalayas and southwestern China. They eat mostly bamboo, use their long ringed tails for balance and warmth, and are not closely related to giant pandas. They are endangered, with habitat loss and fragmentation among their major threats.',
+        'what is a polar bear': 'Polar bears are large Arctic bears adapted to life on sea ice. They have thick fur and a layer of body fat for insulation, and they mainly hunt seals. Sea-ice loss caused by a warming climate is a major threat to their future.',
+        'what is an octopus': 'An octopus is a soft-bodied marine animal with eight arms, a beak, and a large, capable nervous system. Many species can change color and texture for camouflage, squeeze into small spaces, and release ink to help escape predators.',
+        'what is a cheetah': 'Cheetahs are big cats built for short bursts of speed, reaching around 100 kilometres per hour in brief sprints. Their long legs, flexible spine, and tail help them accelerate and turn while chasing prey. They are vulnerable to habitat loss and human-wildlife conflict.',
+        'what is a whale': 'Whales are marine mammals: they breathe air, give birth to live young, and nurse them with milk. Baleen whales filter small prey from water, while toothed whales hunt animals such as fish and squid. Whales are cetaceans, along with dolphins and porpoises.',
+        'what is a penguin': 'Penguins are flightless seabirds of the Southern Hemisphere. Their wings have evolved into flippers for swimming, and their dense, waterproof feathers help insulate them in cold water. Not all penguins live in icy climates; some live in temperate regions.',
+        'what is a giraffe': 'Giraffes are the tallest living land animals. Their long necks help them reach leaves high in trees, and their spotted coats provide camouflage. They live in African savannas and browse mainly on leaves, especially from acacia trees.',
+        'what is a gorilla': 'Gorillas are large, mostly plant-eating apes native to forests in central Africa. They live in family groups and communicate through sounds, gestures, and facial expressions. Both eastern and western gorillas face serious threats, including habitat loss and disease.',
+        'what is an animal': 'Animals are living organisms that get energy by eating other organisms, can sense and respond to their surroundings, and are made of many cells. The animal kingdom includes mammals, birds, reptiles, amphibians, fish, insects, and many other groups.',
+        'what is a mammal': 'Mammals are vertebrate animals with hair or fur, and mothers feed their young with milk produced by mammary glands. Most mammals give birth to live young, though a few, such as the platypus, lay eggs.',
+        'what is the difference between reptiles and amphibians': 'Reptiles usually have dry, scaly skin and lay shelled eggs on land or give birth to live young. Amphibians typically have moist skin and often begin life in water as larvae before changing as they grow. There are exceptions, but these are useful general differences.',
+        'what is an endangered species': 'An endangered species faces a very high risk of extinction in the wild. The causes can include habitat loss, overhunting or fishing, pollution, invasive species, disease, and climate change. Conservation can protect habitat, reduce these threats, and help populations recover.',
+        'what is a food chain': 'A food chain shows how energy and nutrients move as organisms eat one another. It often begins with a producer such as a plant, continues through consumers such as herbivores and predators, and connects to decomposers that recycle nutrients.',
+        'what are grains': 'Grains are edible seeds, usually from cereal grasses. Common grains include rice, wheat, maize (corn), oats, barley, millet, and sorghum. Quinoa and buckwheat are often used like grains, though they are not cereal grasses.',
+        'what is a whole grain': 'A whole grain keeps all three parts of the kernel: the bran, germ, and endosperm. Refined grains have some of these parts removed, often changing their fiber and nutrient content.',
+        'what is the difference between grains and pulses': 'Cereal grains such as rice and wheat are seeds of grasses. Pulses are the dried edible seeds of legume plants, such as lentils, chickpeas, and dry beans.',
+        'what is wheat': 'Wheat is a cereal grass grown for its edible kernels. It is commonly milled into flour for bread, pasta, and other foods, and it contains gluten.',
+        'what is rice': 'Rice is a cereal grain and a staple food for much of the world. It grows well in warm, wet conditions, though some varieties are grown with less standing water.',
+        'what is corn': 'Corn, also called maize, is a cereal grain native to the Americas. People eat it fresh or dried, and it is also used to make foods such as cornmeal and tortillas.',
+        'what is maize': 'Maize, also called corn, is a cereal grain native to the Americas. People eat it fresh or dried, and it is also used to make foods such as cornmeal and tortillas.',
+        'what is oats': 'Oats are cereal grains commonly eaten as oatmeal and used in baking. Oats are naturally gluten-free, but they can be contaminated with wheat during growing or processing, so check labels if gluten avoidance is important.',
+        'what is quinoa': 'Quinoa is a seed from a plant related to spinach and beets. It is often cooked and eaten like a grain, so it is called a pseudocereal rather than a cereal grain.',
+        'what are lentils': 'Lentils are pulses: the dried edible seeds of a legume plant. They are often cooked in soups, stews, and other dishes, and they provide plant protein and fiber.',
         'what is gravity': 'Gravity is the attraction between objects with mass. It keeps planets in orbit and gives objects weight on a planet’s surface.',
         'who wrote romeo and juliet': 'William Shakespeare wrote Romeo and Juliet.',
         'who wrote hamlet': 'William Shakespeare wrote Hamlet.',
@@ -986,8 +1166,35 @@
       }
 
       const topicMatches = [
+        [/snow leopard.*(where|habitat|live)|where.*snow leopard.*live/, 'Snow leopards live in high mountain ranges across Central and South Asia, including parts of the Himalayas and the Tibetan Plateau. They favor rugged, rocky terrain and alpine meadows, often at elevations of roughly 3,000–5,500 metres, and may range lower in winter.'],
+        [/snow leopard.*(eat|food|prey)|what.*snow leopard.*eat/, 'Snow leopards mainly hunt wild sheep and goats, including blue sheep and ibex. They also eat marmots, hares, birds, and other small animals, and may prey on livestock where their ranges overlap with people.'],
+        [/snow leopard.*(endangered|threat|conservation)|why.*snow leopard/, 'Snow leopards are classified as Vulnerable. Key threats include poaching, fragmented habitat, declines in wild prey, conflict with herders, and climate change. Protected areas, wildlife corridors, anti-poaching work, and community programs can help their populations.'],
+        [/snow leopard.*(adapt|cold|snow)|how.*snow leopard.*surviv/, 'Snow leopards have dense insulating fur, a thick tail that can cover the face while resting, and broad paws with fur between the toes that spread their weight on snow. Their long tails also help them balance on steep slopes.'],
+        [/snow leopard.*(roar|sound|call)|can.*snow leopard.*roar/, 'Snow leopards cannot roar like lions and tigers. They make other sounds, including chuffing, growling, hissing, and a high-pitched call sometimes called a yowl or “main.”'],
+        [/snow leopard/, 'Snow leopards are elusive mountain cats of Central and South Asia. Their thick spotted fur provides camouflage, broad furry paws help them walk on snow, and their long tails help with balance and warmth. They mostly hunt wild sheep and goats, are classified as Vulnerable, and cannot roar. Ask about their habitat, diet, adaptations, or conservation for more detail.'],
+        [/\btigers?\b/, 'Tigers are solitary, striped cats that hunt by stealth and live in forests, grasslands, and wetlands across parts of Asia. They are the largest living cat species and are endangered, largely because of habitat loss, poaching, and declining prey.'],
+        [/\belephants?\b/, 'Elephants are highly social herbivores and the largest living land animals. Their trunks help them smell, breathe, drink, and grasp; their broad ears help release heat. African and Asian elephants face threats including habitat loss and poaching.'],
+        [/\bred pandas?\b/, 'Red pandas are small, tree-dwelling mammals from the eastern Himalayas and southwestern China. They eat mostly bamboo, use their long ringed tails for balance and warmth, and are endangered as forests become lost and fragmented.'],
+        [/\bpolar bears?\b/, 'Polar bears are Arctic marine mammals that hunt seals from sea ice. Thick fur and a layer of body fat insulate them in the cold, while shrinking sea ice caused by climate change threatens their habitat and access to prey.'],
+        [/\boctopuses?\b|\boctopi\b/, 'Octopuses are soft-bodied marine animals with eight arms and a large, capable nervous system. Many can change color and texture for camouflage, solve problems, squeeze through small openings, and release ink to escape predators.'],
+        [/\bcheetahs?\b/, 'Cheetahs are big cats adapted for short bursts of speed, reaching around 100 kilometres per hour in brief sprints. Their flexible spine and long tail help them accelerate and turn while chasing prey.'],
+        [/\bwhales?\b/, 'Whales are air-breathing marine mammals that give birth to live young and nurse them with milk. Baleen whales filter small prey from water, while toothed whales hunt animals such as fish and squid.'],
+        [/\bpenguins?\b/, 'Penguins are flightless seabirds whose wings evolved into flippers for swimming. Dense, waterproof feathers insulate them in cold water. They live in the Southern Hemisphere, including some temperate regions—not only icy Antarctica.'],
+        [/\bgiraffes?\b/, 'Giraffes are the tallest living land animals. They browse on leaves high in trees, especially acacias, and their spotted coats help camouflage them in African savannas.'],
+        [/\bgorillas?\b/, 'Gorillas are large, mostly plant-eating apes native to central African forests. They live in family groups and communicate through sounds, gestures, and facial expressions; habitat loss and disease are among their threats.'],
+        [/\b(orangutan|wolf|fox|dolphin|shark|eagle|panda|koala|kangaroo|crocodile|turtle|snake|frog|butterfly|bee|bat|horse|dog|cat)\b/, 'I can share facts about this animal, including its habitat, diet, adaptations, behavior, and conservation. Ask a specific question—such as where it lives or what it eats—for a more focused answer.'],
+        [/\b(mammal|bird|reptile|amphibian|fish|insect|arachnid|vertebrate|invertebrate)\b/, 'Animals are incredibly diverse. Mammals feed their young with milk; birds have feathers; reptiles generally have dry, scaly skin; amphibians often change from aquatic larvae to adults; fish breathe through gills; and insects have six legs. Ask about a group or species for more detail.'],
+        [/\b(endangered|extinction|conservation|habitat loss|poaching|migration|camouflage|predator|prey|food chain|food web|hibernation|animal behavior|wildlife)\b/, 'Animal life is shaped by habitat, food, climate, and interactions with other species. Conservation often works best by protecting connected habitats, reducing hunting and pollution, and involving local communities. Ask about a species or a specific behavior to explore it further.'],
         [/helldivers? 2|super earth|terminids?|automatons?|illuminate|galactic war|e-710|managed democracy/, 'Helldivers 2 lore: Super Earth is a satirical managed-democracy regime that sends Helldivers to fight Terminids, Automatons, and the returned Illuminate across the Galactic War. Much of the story is told through propaganda, shifting front-line reports, and ambiguous secrecy, so surviving details may be revised as Arrowhead updates the galactic campaign.'],
         [/jujutsu kaisen|jjk|yuji itadori|sukuna|satoru gojo|megumi fushiguro|nobara kugisaki|cursed energy|domain expansion|culling game|shibuya|toji fushiguro|kenjaku/, 'Jujutsu Kaisen lore: Jujutsu sorcerers use cursed energy to battle curses created by negative human emotion. Major story conflicts include Sukuna’s possession of Yuji, Gojo’s sealing and the modern sorcery power struggle, Kenjaku’s Culling Game, and the Shibuya Incident. Ask about a specific character, technique, arc, or concept for a focused explanation.'],
+        [/\bwhole grains?\b|\brefined grains?\b/, 'A whole grain keeps all three parts of the kernel: the bran, germ, and endosperm. Refined grains have some of these parts removed, often changing their fiber and nutrient content.'],
+        [/\boats?\b/, 'Oats are cereal grains commonly eaten as oatmeal and used in baking. They are naturally gluten-free, but can be contaminated with wheat during growing or processing, so check labels if gluten avoidance is important.'],
+        [/\bwheat\b/, 'Wheat is a cereal grass grown for its edible kernels. It is commonly milled into flour for bread, pasta, and other foods, and it contains gluten.'],
+        [/\brice\b/, 'Rice is a cereal grain and a staple food for much of the world. It grows well in warm, wet conditions, though some varieties are grown with less standing water.'],
+        [/\b(maize|corn)\b/, 'Maize, also called corn, is a cereal grain native to the Americas. People eat it fresh or dried, and it is also used to make foods such as cornmeal and tortillas.'],
+        [/\bquinoa\b/, 'Quinoa is a seed from a plant related to spinach and beets. It is often cooked and eaten like a grain, so it is called a pseudocereal rather than a cereal grain.'],
+        [/\b(pulses?|lentils?|chickpeas?|legumes?)\b/, 'Pulses are the dried edible seeds of legume plants. Lentils, chickpeas, and dry beans are examples; they are not cereal grains.'],
+        [/\b(food\s+)?grains?\b|\bcereal grains?\b|\bwhole grains?\b|\brefined grains?\b|\b(rice|wheat|maize|corn|oats|barley|millet|sorghum|quinoa|buckwheat)\b|\b(pulses?|lentils?|chickpeas?|legumes?)\b/, 'Food fact: cereal grains are seeds of grasses, including rice, wheat, maize, oats, barley, millet, and sorghum. Pulses such as lentils, chickpeas, and dry beans are seeds of legumes, not cereal grains. Quinoa and buckwheat are seeds commonly cooked like grains. Ask about a specific food for more detail.'],
         [/photosynthes/, 'Photosynthesis turns light, carbon dioxide, and water into glucose and oxygen in plants.'],
         [/mitochondria/, 'Mitochondria are organelles that produce much of a cell’s usable energy through cellular respiration.'],
         [/pythagorean theorem|pythagoras/, 'The Pythagorean theorem states that a² + b² = c² for a right triangle, where c is the hypotenuse.'],
